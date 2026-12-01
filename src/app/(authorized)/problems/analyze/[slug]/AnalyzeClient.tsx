@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCodeStore } from "@/lib/stores/CodeStore";
 import CodeBlock from "@/components/ui/CodeBlock";
 import {
@@ -15,6 +15,8 @@ import Skeleton from "@/components/layout/Solve/Skeleton";
 export default function AnalyzeClient({ slug }: { slug: string }) {
   const code = useCodeStore((state) => state.code);
   const [analysis, setAnalysis] = useState<any>(null);
+  const [notSubmitted, setNotSubmitted] = useState(false);
+  const started = useRef(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -42,8 +44,26 @@ export default function AnalyzeClient({ slug }: { slug: string }) {
       }
     };
 
-    validate();
+    // FR-2.6: evaluate only once per Submit click, never on reload
+    if (started.current) return;
+    started.current = true;
+
+    const { pendingSubmit, setPendingSubmit } = useCodeStore.getState();
+    if (pendingSubmit) {
+      setPendingSubmit(false);
+      validate();
+    } else {
+      setNotSubmitted(true);
+    }
   }, [slug]);
+
+  if (notSubmitted) {
+    return (
+      <p className="p-8">
+        Nothing was submitted. Open the problem and click Submit.
+      </p>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-2 p-4 m-4 md:flex-row">
